@@ -1,0 +1,40 @@
+name: Build FreeJeilBREAK Client
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+
+      - name: Extract project
+        run: |
+          mkdir -p extracted
+          unzip -q -o FreeJeilBREAK-Client-1.21.4.zip -d extracted
+          find extracted -name build.gradle | head -n 1 | xargs dirname > project_dir.txt
+          echo "Project dir: $(cat project_dir.txt)"
+
+      - name: Build mod
+        run: |
+          cd "$(cat project_dir.txt)"
+          gradle build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeJeilBREAK-JAR
+          path: |
+            extracted/**/build/libs/*.jar
+            !extracted/**/build/libs/*-sources.jar
